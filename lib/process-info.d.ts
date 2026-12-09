@@ -11,6 +11,7 @@ interface FoundationProcessInfo {
 }
 
 declare class FoundationProcessInfo {
+  /** Throws a `TypeError`. There is only `processInfo`. */
   protected constructor()
 
   /** The process of the caller. */

@@ -6,24 +6,25 @@ interface FoundationRunLoop {
 
   readonly [handle]: Handle
 
-  /** The `MODE` the loop is running in, or `null` while it is not running. */
+  /** The `Mode` the loop is running in, or `null` while it is not running. */
   readonly currentMode: string | null
 }
 
 declare class FoundationRunLoop {
+  /** Throws a `TypeError`. There is only `mainRunLoop` and `currentRunLoop`. */
   protected constructor()
 
   /** The loop of the main thread. */
-  static readonly main: FoundationRunLoop
+  static readonly mainRunLoop: FoundationRunLoop
 
   /** The loop of the calling thread. */
-  static readonly current: FoundationRunLoop
+  static readonly currentRunLoop: FoundationRunLoop
 
   /** The modes a loop runs in, as `NSRunLoopMode` values. */
-  static readonly MODE: {
-    readonly DEFAULT: string
+  static readonly Mode: {
+    readonly Default: string
     /** The modes marked as common, which is where most sources are added. */
-    readonly COMMON: string
+    readonly Common: string
   }
 }
 
