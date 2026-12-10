@@ -1,4 +1,4 @@
-import { tag, handle, Handle } from 'bare-foundation-registry'
+import { tag, handle, from, Handle } from 'bare-foundation-registry'
 
 /** Any object, as an `NSObject`. An object of a class that the module does not bind is wrapped as one. */
 interface FoundationObject {
@@ -8,6 +8,8 @@ interface FoundationObject {
 }
 
 declare class FoundationObject {
+  static [from](handle: Handle): FoundationObject
+
   /** `init`. */
   constructor()
 }

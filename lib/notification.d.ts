@@ -1,5 +1,4 @@
-import { tag, handle, Handle, Wrapper } from 'bare-foundation-registry'
-import { Dictionary } from './values'
+import { tag, handle, from, Handle, Wrapper, Dictionary } from 'bare-foundation-registry'
 
 /** A notification, as an `NSNotification`. */
 interface FoundationNotification {
@@ -17,6 +16,8 @@ interface FoundationNotification {
 }
 
 declare class FoundationNotification {
+  static [from](handle: Handle): FoundationNotification
+
   /** `initWithName:object:userInfo:`. */
   constructor(name: string, object: Wrapper | null, userInfo: Dictionary | null)
 }

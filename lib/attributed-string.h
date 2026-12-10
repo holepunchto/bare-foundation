@@ -1,3 +1,5 @@
+#pragma once
+
 #import <assert.h>
 #import <bare.h>
 #import <js.h>
@@ -31,7 +33,7 @@ bare_foundation_attributed_string_init(js_env_t *env, js_callback_info_t *info) 
     if (!bare_foundation__read_string(env, argv[0], "string", &string)) return NULL;
 
     NSDictionary<NSAttributedStringKey, id> *attributes;
-    if (!bare_foundation__read_dictionary(env, registry, argv[1], &attributes)) return NULL;
+    if (bare_foundation_read_nullable_dictionary(env, registry, argv[1], &attributes) < 0) return NULL;
 
     Class cls = is_mutable ? NSMutableAttributedString.class : NSAttributedString.class;
 
@@ -64,7 +66,7 @@ bare_foundation_attributed_string_string(js_env_t *env, js_callback_info_t *info
   @autoreleasepool {
     NSAttributedString *attributed_string = (__bridge NSAttributedString *) handle;
 
-    result = bare_foundation__from_string(env, attributed_string.string);
+    result = bare_foundation_from_string(env, attributed_string.string);
   }
 
   return result;
@@ -126,10 +128,14 @@ bare_foundation_attributed_string_attributes_at_index(js_env_t *env, js_callback
 
     NSDictionary<NSAttributedStringKey, id> *attributes = [attributed_string attributesAtIndex:location effectiveRange:&range];
 
+    js_value_t *dictionary = bare_foundation_from_dictionary(env, registry, attributes, argv[2]);
+
+    if (dictionary == NULL) return NULL;
+
     err = js_create_object(env, &result);
     assert(err == 0);
 
-    err = js_set_named_property(env, result, "result", bare_foundation__from_dictionary(env, registry, attributes, argv[2]));
+    err = js_set_named_property(env, result, "result", dictionary);
     assert(err == 0);
 
     err = js_set_named_property(env, result, "effectiveRange", bare_foundation__from_range(env, range));
@@ -155,9 +161,6 @@ bare_foundation_attributed_string_set_attributes(js_env_t *env, js_callback_info
   void *handle;
   if (bare_foundation_read_tag(env, registry, argv[0], "handle", &handle) < 0) return NULL;
 
-  NSDictionary<NSAttributedStringKey, id> *attributes;
-  if (!bare_foundation__read_dictionary(env, registry, argv[1], &attributes)) return NULL;
-
   int32_t location;
   if (!bare_foundation__read_int32(env, argv[2], "location", &location)) return NULL;
 
@@ -165,6 +168,9 @@ bare_foundation_attributed_string_set_attributes(js_env_t *env, js_callback_info
   if (!bare_foundation__read_int32(env, argv[3], "length", &length)) return NULL;
 
   @autoreleasepool {
+    NSDictionary<NSAttributedStringKey, id> *attributes;
+    if (bare_foundation_read_nullable_dictionary(env, registry, argv[1], &attributes) < 0) return NULL;
+
     NSMutableAttributedString *attributed_string = (__bridge NSMutableAttributedString *) handle;
 
     [attributed_string setAttributes:attributes range:NSMakeRange(location, length)];
@@ -189,9 +195,6 @@ bare_foundation_attributed_string_add_attributes(js_env_t *env, js_callback_info
   void *handle;
   if (bare_foundation_read_tag(env, registry, argv[0], "handle", &handle) < 0) return NULL;
 
-  NSDictionary<NSAttributedStringKey, id> *attributes;
-  if (!bare_foundation__read_dictionary(env, registry, argv[1], &attributes)) return NULL;
-
   int32_t location;
   if (!bare_foundation__read_int32(env, argv[2], "location", &location)) return NULL;
 
@@ -199,6 +202,9 @@ bare_foundation_attributed_string_add_attributes(js_env_t *env, js_callback_info
   if (!bare_foundation__read_int32(env, argv[3], "length", &length)) return NULL;
 
   @autoreleasepool {
+    NSDictionary<NSAttributedStringKey, id> *attributes;
+    if (bare_foundation_read_dictionary(env, registry, argv[1], &attributes) < 0) return NULL;
+
     NSMutableAttributedString *attributed_string = (__bridge NSMutableAttributedString *) handle;
 
     [attributed_string addAttributes:attributes range:NSMakeRange(location, length)];
@@ -225,9 +231,6 @@ bare_foundation_attributed_string_remove_attribute(js_env_t *env, js_callback_in
 
   js_value_t *result = NULL;
 
-  NSAttributedStringKey name;
-  if (!bare_foundation__read_string(env, argv[1], "name", &name)) return NULL;
-
   int32_t location;
   if (!bare_foundation__read_int32(env, argv[2], "location", &location)) return NULL;
 
@@ -235,6 +238,9 @@ bare_foundation_attributed_string_remove_attribute(js_env_t *env, js_callback_in
   if (!bare_foundation__read_int32(env, argv[3], "length", &length)) return NULL;
 
   @autoreleasepool {
+    NSAttributedStringKey name;
+    if (!bare_foundation__read_string(env, argv[1], "name", &name)) return NULL;
+
     NSMutableAttributedString *attributed_string = (__bridge NSMutableAttributedString *) handle;
 
     [attributed_string removeAttribute:name range:NSMakeRange(location, length)];
@@ -295,10 +301,10 @@ bare_foundation_attributed_string_replace_characters_in_range(js_env_t *env, js_
   int32_t length;
   if (!bare_foundation__read_int32(env, argv[2], "length", &length)) return NULL;
 
-  NSString *string;
-  if (!bare_foundation__read_string(env, argv[3], "string", &string)) return NULL;
-
   @autoreleasepool {
+    NSString *string;
+    if (!bare_foundation__read_string(env, argv[3], "string", &string)) return NULL;
+
     NSMutableAttributedString *attributed_string = (__bridge NSMutableAttributedString *) handle;
 
     [attributed_string replaceCharactersInRange:NSMakeRange(location, length) withString:string];
@@ -390,7 +396,7 @@ bare_foundation_attributed_string_add_attribute(js_env_t *env, js_callback_info_
     if (!bare_foundation__read_string(env, argv[1], "name", &name)) return NULL;
 
     id value;
-    if (!bare_foundation__read_value(env, registry, argv[2], argv[3], name.UTF8String, &value)) return NULL;
+    if (bare_foundation_read_value(env, registry, argv[2], argv[3], name.UTF8String, &value) < 0) return NULL;
 
     int32_t location;
     if (!bare_foundation__read_int32(env, argv[4], "location", &location)) return NULL;

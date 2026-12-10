@@ -1,4 +1,4 @@
-import { tag, handle, Handle } from 'bare-foundation-registry'
+import { tag, handle, from, Handle } from 'bare-foundation-registry'
 
 /** A loop that runs the work of a thread, as an `NSRunLoop`. */
 interface FoundationRunLoop {
@@ -11,6 +11,8 @@ interface FoundationRunLoop {
 }
 
 declare class FoundationRunLoop {
+  static [from](handle: Handle): FoundationRunLoop
+
   /** Throws a `TypeError`. There is only `mainRunLoop` and `currentRunLoop`. */
   protected constructor()
 

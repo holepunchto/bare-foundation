@@ -1,5 +1,4 @@
-import { tag, handle, Handle, Wrapper } from 'bare-foundation-registry'
-import { Dictionary } from './values'
+import { tag, handle, from, Handle, Wrapper, Dictionary } from 'bare-foundation-registry'
 import FoundationNotification = require('./notification')
 import FoundationObject = require('./object')
 import FoundationOperationQueue = require('./operation-queue')
@@ -28,6 +27,8 @@ interface FoundationNotificationCenter {
 }
 
 declare class FoundationNotificationCenter {
+  static [from](handle: Handle): FoundationNotificationCenter
+
   /** `init`. */
   constructor()
 

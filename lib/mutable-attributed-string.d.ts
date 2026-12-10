@@ -1,11 +1,10 @@
-import { Wrapper } from 'bare-foundation-registry'
-import { Value } from './values'
+import { from, Handle, Wrapper, Value } from 'bare-foundation-registry'
 import FoundationAttributedString = require('./attributed-string')
 
 /** An attributed string that can change, as an `NSMutableAttributedString`. */
 interface FoundationMutableAttributedString extends FoundationAttributedString {
   setAttributes(
-    attributes: FoundationAttributedString.Attributes,
+    attributes: FoundationAttributedString.Attributes | null,
     location: number,
     length: number
   ): this
@@ -29,6 +28,8 @@ interface FoundationMutableAttributedString extends FoundationAttributedString {
   replaceCharactersInRangeWithString(location: number, length: number, string: string): this
 }
 
-declare class FoundationMutableAttributedString extends FoundationAttributedString {}
+declare class FoundationMutableAttributedString extends FoundationAttributedString {
+  static [from](handle: Handle): FoundationMutableAttributedString
+}
 
 export = FoundationMutableAttributedString

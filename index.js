@@ -8,5 +8,6 @@ exports.ProcessInfo = require('./lib/process-info')
 exports.RunLoop = require('./lib/run-loop')
 exports.URLRequest = require('./lib/url-request')
 exports.UndoManager = require('./lib/undo-manager')
+exports.Value = require('./lib/value')
 
 Object.assign(exports, require('./lib/constants'))

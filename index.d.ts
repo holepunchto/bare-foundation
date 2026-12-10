@@ -8,6 +8,7 @@ import ProcessInfo = require('./lib/process-info')
 import RunLoop = require('./lib/run-loop')
 import URLRequest = require('./lib/url-request')
 import UndoManager = require('./lib/undo-manager')
+import Value = require('./lib/value')
 
 export {
   AttributedString,
@@ -19,7 +20,8 @@ export {
   ProcessInfo,
   RunLoop,
   URLRequest,
-  UndoManager
+  UndoManager,
+  Value
 }
 
 export * from './lib/constants'

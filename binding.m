@@ -11,6 +11,7 @@
 #import "lib/run-loop.h"
 #import "lib/undo-manager.h"
 #import "lib/url-request.h"
+#import "lib/value.h"
 
 static js_value_t *
 bare_foundation_exports(js_env_t *env, js_value_t *exports) {
@@ -74,6 +75,9 @@ bare_foundation_exports(js_env_t *env, js_value_t *exports) {
   V("attributedStringAttributedSubstringFromRange", bare_foundation_attributed_string_attributed_substring_from_range)
   V("attributedStringMutableCopy", bare_foundation_attributed_string_mutable_copy)
 
+  V("valueWith", bare_foundation_value_with)
+  V("valueGet", bare_foundation_value_get)
+
   V("undoManagerInit", bare_foundation_undo_manager_init)
   V("undoManagerCanUndo", bare_foundation_undo_manager_can_undo)
   V("undoManagerCanRedo", bare_foundation_undo_manager_can_redo)
@@ -117,10 +121,7 @@ bare_foundation_exports(js_env_t *env, js_value_t *exports) {
 
 #define S(name, string) \
   { \
-    js_value_t *val; \
-    err = js_create_string_utf8(env, (const utf8_t *) (string).UTF8String, -1, &val); \
-    assert(err == 0); \
-    err = js_set_named_property(env, exports, name, val); \
+    err = js_set_named_property(env, exports, name, bare_foundation_from_string(env, string)); \
     assert(err == 0); \
   }
 

@@ -1,6 +1,6 @@
 # Conventions
 
-Each API maps to one Foundation API, under the same name, and does not combine calls or invent names. This document describes how Foundation's API is translated to JavaScript, and where it diverges.
+Each API maps to one Foundation API, under the same name, and does not combine calls or invent names. This document describes how Foundation's API is translated to JavaScript.
 
 ## Classes
 
@@ -60,7 +60,16 @@ const observer = center.addObserverForName('name', null, null, (notification) =>
 center.postNotificationName('name', null)
 ```
 
-A block is a function argument in the same place. It is called on the thread of JavaScript, even when Foundation runs it on another thread, such as for a notification posted there. A block that throws cannot throw back into Foundation, so its error is reported as an uncaught exception, which Bare's `uncaughtException` event can catch.
+A block is a function argument in the same place. It is called on the thread of JavaScript, even when Foundation runs it on another thread, such as for a notification posted there. A block that throws cannot throw back into Foundation. A listener that throws is reported as an uncaught exception, which Bare's `uncaughtException` event can catch.
+
+A completion handler that Foundation calls once becomes a promise that the method returns. A block that Foundation calls more than once, such as the block of a notification observer, stays a function.
+
+A method with out parameters returns an object keyed by their names, with what the method returns, if anything, as `result`. Where the return value only says whether the out parameters were filled, the object holds the out parameters alone, and the method returns `null` instead when it fails.
+
+```js
+// attributesAtIndex:effectiveRange:
+const { result, effectiveRange } = string.attributesAtIndexEffectiveRange(0)
+```
 
 An instance method that returns nothing in Foundation returns the object it was called on, so calls can be chained.
 
@@ -68,24 +77,30 @@ An instance method that returns nothing in Foundation returns the object it was 
 center.removeObserver(observer).postNotificationName('name', null)
 ```
 
-An argument of the wrong type throws a `TypeError` before Foundation is called. That includes an object of the wrong class, and `null` where Foundation does not take `nil`, which is wherever Swift's type for it is not optional.
+An argument of the wrong type throws a `TypeError` before Foundation is called. That includes an object of the wrong class, and `null` where Foundation does not take `nil`, which is wherever Swift's type for it is not optional. Only `null` stands for `nil`, so `undefined` throws.
 
 ```js
 center.postNotificationName(null, null) // throws
 ```
 
+A call throws when Foundation raises an exception for a reason that correct code can meet. Any other exception that Foundation raises, such as for an index out of range, is a bug, as in Foundation, and ends the process.
+
 ## Values
 
-Values that Foundation hands back cross like this:
+A value that Foundation hands back as an `id`, such as a value of an `NSArray` or an `NSDictionary`, the `userInfo` of a notification, or an attribute of an attributed string, crosses like this:
 
 - `nil` and `NSNull` are `null`.
 - An `NSString` is a JavaScript string.
 - An `NSURL` is a JavaScript `URL`, and a method that takes one also takes a string. A string that is not a URL throws, as `new URL()` does.
 - An `NSNumber` is a number, or a boolean where it holds one.
 - An `NSArray` is an array, and an `NSDictionary` with string keys is a plain object.
-- An `NSValue` that holds a struct, such as an `NSRange` or a `CGRect`, is a plain object with the same field names.
+- An `NSValue` that holds an `NSRange`, a `CGPoint`, a `CGSize` or a `CGRect` is a plain object with the same field names. A `CGRect` is flattened to `{ x, y, width, height }`. An `NSValue` that holds another struct is a `Value` wrapper.
 
-Any other object is a wrapper, as described under Classes.
+Any other object is a wrapper, as described under Classes. A property or method whose Foundation type is a class, such as the `object` of a notification, always gives a wrapper, even for a string or a number.
+
+A property or method that Foundation types as a string, a number or a boolean gives a JavaScript string, number or boolean.
+
+`NSNotFound` is `-1`, in a range and wherever else it appears.
 
 ```js
 notification.userInfo // { UIKeyboardFrameEndUserInfoKey: { x: 0, y: 500, width: 390, height: 344 } }
@@ -99,6 +114,24 @@ center.postNotificationName('name', null, { count: 1, url: new URL('https://exam
 const string = new MutableAttributedString('Hello', { NSKern: 2 })
 
 string.addAttribute('NSLink', new URL('https://example.com/'), 0, 5)
+```
+
+A struct argument is flattened into its fields, in order, so a method that takes an `NSRange` takes `location` and `length` in its place. A struct that Foundation returns is a plain object, as above.
+
+```js
+// attributedSubstringFromRange:
+string.attributedSubstringFromRange(6, 5)
+```
+
+A plain object is always an `NSDictionary`, so a struct goes into an `NSDictionary` or an `NSArray` as a `Value`, which binds `NSValue`. Foundation makes the value of an `NSRange`. The values of the geometry structs are made by Foundation on macOS, as `valueWithRect` and its kind, and by UIKit on iOS, as `valueWithCGRect` and its kind. So each is bound under the name of its platform, and is `undefined` on the other.
+
+```js
+const { Value } = require('bare-foundation')
+
+center.postNotificationName('name', null, { range: Value.valueWithRange(0, 5) })
+
+// valueWithRect: on macOS, valueWithCGRect: on iOS
+Value.valueWithRect(0, 0, 100, 100)
 ```
 
 A name keeps Foundation's casing, acronyms included.
@@ -117,9 +150,3 @@ An enum that Swift does not nest in a class is exported by the module under its 
 ```js
 const { RectEdge } = require('bare-foundation')
 ```
-
-## Divergences
-
-Some parts of Foundation are left out:
-
-- A struct cannot go into an `NSDictionary` or an `NSArray`, as a plain object there is always an `NSDictionary`. So a struct that Foundation hands back, such as the `CGRect` in the `userInfo` of a keyboard notification, comes back as an `NSDictionary` when it is passed on.

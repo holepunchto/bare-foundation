@@ -8,7 +8,8 @@ const {
   ProcessInfo,
   RunLoop,
   UndoManager,
-  URLRequest
+  URLRequest,
+  Value
 } = require('.')
 
 test('the system uptime counts up from boot', (t) => {
@@ -67,6 +68,37 @@ test('the object of a notification is wrapped as the class it is', (t) => {
 
   t.is(object, NotificationCenter.defaultCenter)
   t.ok(object instanceof NotificationCenter)
+})
+
+test('a struct goes into user info as a value', (t) => {
+  const center = new NotificationCenter()
+
+  let userInfo = null
+
+  center.addObserverForName('test', null, null, (notification) => {
+    userInfo = notification.userInfo
+  })
+
+  const range = Value.valueWithRange(2, 3)
+  const rect =
+    Bare.platform === 'darwin' ? Value.valueWithRect(1, 2, 3, 4) : Value.valueWithCGRect(1, 2, 3, 4)
+
+  center.postNotificationName('test', null, { range, rect })
+
+  t.alike(userInfo.range, { location: 2, length: 3 }, 'as a plain object')
+  t.alike(userInfo.rect, { x: 1, y: 2, width: 3, height: 4 })
+
+  t.alike(range.rangeValue, { location: 2, length: 3 })
+  t.alike(Bare.platform === 'darwin' ? rect.rectValue : rect.CGRectValue, {
+    x: 1,
+    y: 2,
+    width: 3,
+    height: 4
+  })
+
+  t.exception.all(() => rect.rangeValue, TypeError, 'a value of another struct')
+  t.exception.all(() => Value.valueWithRange(2, '3'), TypeError)
+  t.exception.all(() => new Value(), TypeError)
 })
 
 test('the user info of a posted notification comes back as it went in', (t) => {
@@ -196,4 +228,96 @@ test('an undo manager groups the changes it records', (t) => {
   manager.endUndoGrouping().endUndoGrouping()
 
   t.is(manager.groupingLevel, 0)
+})
+
+test('a string that UTF-8 cannot hold comes back whole', (t) => {
+  const half = new MutableAttributedString('😀').attributedSubstringFromRange(0, 1)
+
+  t.is(half.string, '\ud83d', 'an unpaired surrogate')
+})
+
+test('attributes can be nil', (t) => {
+  const string = new MutableAttributedString('hello', null)
+
+  t.alike(string.attributesAtIndexEffectiveRange(0).result, {})
+
+  string.addAttributes({ NSKern: 2 }, 0, 5).setAttributes(null, 0, 2)
+
+  t.alike(string.attributesAtIndexEffectiveRange(0), {
+    result: {},
+    effectiveRange: { location: 0, length: 2 }
+  })
+  t.is(string.attributesAtIndexEffectiveRange(2).result.NSKern, 2)
+})
+
+test('a wrapper that another addon hands back is the wrapper of its class', (t) => {
+  const registry = require('bare-foundation-registry')
+
+  const center = NotificationCenter.defaultCenter
+  const string = new MutableAttributedString('hello')
+  const notification = new Notification('test', null, null)
+
+  t.is(NotificationCenter[registry.from](center[registry.handle]), center)
+  t.is(Object[registry.from](string[registry.handle]), string, 'whatever the class')
+  t.is(Notification[registry.from](notification[registry.handle]), notification)
+  t.is(RunLoop[registry.from](RunLoop.mainRunLoop[registry.handle]), RunLoop.mainRunLoop)
+})
+
+test('an object of the wrong class throws', (t) => {
+  const string = new MutableAttributedString('hello')
+
+  t.exception.all(() => string.appendAttributedString(new Object()), TypeError)
+  t.exception.all(() => string.setAttributedString(new NotificationCenter()), TypeError)
+})
+
+test('a point and a size go into user info as values', (t) => {
+  const center = new NotificationCenter()
+
+  let userInfo = null
+
+  center.addObserverForName('test', null, null, (notification) => {
+    userInfo = notification.userInfo
+  })
+
+  const darwin = Bare.platform === 'darwin'
+  const point = darwin ? Value.valueWithPoint(1, 2) : Value.valueWithCGPoint(1, 2)
+  const size = darwin ? Value.valueWithSize(3, 4) : Value.valueWithCGSize(3, 4)
+
+  center.postNotificationName('test', null, { point, size })
+
+  t.alike(userInfo.point, { x: 1, y: 2 })
+  t.alike(userInfo.size, { width: 3, height: 4 })
+  t.alike(darwin ? point.pointValue : point.CGPointValue, { x: 1, y: 2 })
+  t.alike(darwin ? size.sizeValue : size.CGSizeValue, { width: 3, height: 4 })
+})
+
+test('a range is made of non-negative integers', (t) => {
+  t.exception.all(() => Value.valueWithRange(-1, 5), RangeError)
+  t.exception.all(() => Value.valueWithRange(0.5, 5), RangeError)
+  t.exception.all(() => Value.valueWithRange(0, NaN), RangeError)
+})
+
+test('an attribute that cannot be converted throws', (t) => {
+  const string = new MutableAttributedString('hello')
+
+  string.addAttribute('NSLink', new URL('https://example.com/'), 0, 5)
+
+  const original = globalThis.URL
+
+  globalThis.URL = class {
+    constructor() {
+      throw new Error('no URL')
+    }
+  }
+
+  try {
+    t.exception(() => string.attributesAtIndexEffectiveRange(0), /no URL/)
+  } finally {
+    globalThis.URL = original
+  }
+})
+
+test('only null stands for nil', (t) => {
+  t.exception.all(() => new Notification('test', undefined, null), TypeError, 'for an object')
+  t.exception.all(() => new Notification('test', null, undefined), TypeError, 'for a dictionary')
 })

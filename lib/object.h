@@ -34,7 +34,8 @@ bare_foundation_object_init(js_env_t *env, js_callback_info_t *info) {
   V(NSProcessInfo) \
   V(NSRunLoop) \
   V(NSURLRequest) \
-  V(NSUndoManager)
+  V(NSUndoManager) \
+  V(NSValue)
 
 // The name of the class that the module wraps an object as, which is the most
 // specific one it binds.

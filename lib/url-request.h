@@ -7,8 +7,8 @@
 #import <Foundation/Foundation.h>
 
 #import "registry.h"
+#import "values.h"
 
-// JavaScript has already checked the URL, so it parses.
 static js_value_t *
 bare_foundation_url_request_request_with_url(js_env_t *env, js_callback_info_t *info) {
   int err;
@@ -47,7 +47,17 @@ bare_foundation_url_request_request_with_url(js_env_t *env, js_callback_info_t *
   @autoreleasepool {
     NSString *string = [[[NSString alloc] initWithBytesNoCopy:data length:len encoding:NSUTF8StringEncoding freeWhenDone:YES] autorelease];
 
-    result = bare_foundation_bridge(env, registry, [NSURLRequest requestWithURL:[NSURL URLWithString:string]]);
+    NSURL *url = [NSURL URLWithString:string];
+
+    // Foundation parses fewer URLs than `URL` does before macOS 14 and iOS 17.
+    if (url == nil) {
+      err = js_throw_type_errorf(env, NULL, "Foundation cannot parse the URL for 'URL'");
+      assert(err == 0);
+
+      return NULL;
+    }
+
+    result = bare_foundation_bridge(env, registry, [NSURLRequest requestWithURL:url]);
   }
 
   return result;
@@ -72,15 +82,7 @@ bare_foundation_url_request_url(js_env_t *env, js_callback_info_t *info) {
   js_value_t *result;
 
   @autoreleasepool {
-    NSURL *url = ((__bridge NSURLRequest *) handle).URL;
-
-    if (url == nil) {
-      err = js_get_null(env, &result);
-      assert(err == 0);
-    } else {
-      err = js_create_string_utf8(env, (const utf8_t *) url.absoluteString.UTF8String, -1, &result);
-      assert(err == 0);
-    }
+    result = bare_foundation_from_string(env, ((__bridge NSURLRequest *) handle).URL.absoluteString);
   }
 
   return result;

@@ -2,18 +2,30 @@
 
 #import <assert.h>
 #import <js.h>
+#import <os/lock.h>
+#import <stdbool.h>
 #import <stdlib.h>
 
 #import <Foundation/Foundation.h>
 
 #import "bridging.h"
 #import "registry.h"
+#import "values.h"
 
+// Shared by the threadsafe function and the `BareNotificationObserver`, and
+// freed by whichever of them goes last. The threadsafe function is finalized
+// when it is released, or earlier when the environment closes, after which the
+// observer must not call into the environment.
 typedef struct {
   js_env_t *env;
   js_ref_t *ref;
   js_threadsafe_function_t *threadsafe;
   bare_foundation_registry_t *registry;
+
+  os_unfair_lock lock;
+  bool acquired;
+  bool closed;
+  bool released;
 } bare_foundation_observer_t;
 
 static void
@@ -62,8 +74,6 @@ bare_foundation__on_observe(js_env_t *env, js_value_t *function, void *context, 
   [notification release];
 }
 
-// The threadsafe function goes once every call queued on it has run, so the
-// function is let go of on the thread of the environment.
 static void
 bare_foundation__on_observer_finalize(js_env_t *env, void *data, void *finalize_hint) {
   bare_foundation_observer_t *observer = data;
@@ -71,7 +81,15 @@ bare_foundation__on_observer_finalize(js_env_t *env, void *data, void *finalize_
   int err = js_delete_reference(env, observer->ref);
   assert(err == 0);
 
-  free(observer);
+  os_unfair_lock_lock(&observer->lock);
+
+  observer->closed = true;
+
+  bool released = observer->released;
+
+  os_unfair_lock_unlock(&observer->lock);
+
+  if (released) free(observer);
 }
 
 // Lives as long as the block that the notification center holds, which ends
@@ -87,8 +105,20 @@ bare_foundation__on_observer_finalize(js_env_t *env, void *data, void *finalize_
 @implementation BareNotificationObserver
 
 - (void)dealloc {
-  int err = js_release_threadsafe_function(observer->threadsafe, js_threadsafe_function_release);
-  assert(err == 0);
+  os_unfair_lock_lock(&observer->lock);
+
+  if (observer->acquired) {
+    int err = js_release_threadsafe_function(observer->threadsafe, js_threadsafe_function_release);
+    assert(err == 0);
+  }
+
+  observer->released = true;
+
+  bool closed = observer->closed;
+
+  os_unfair_lock_unlock(&observer->lock);
+
+  if (closed) free(observer);
 
   [thread release];
 
@@ -99,14 +129,27 @@ bare_foundation__on_observer_finalize(js_env_t *env, void *data, void *finalize_
 // given, so it is passed to the thread of the environment when it is another.
 - (void)observe:(NSNotification *)notification {
   if (NSThread.currentThread == thread) {
-    bare_foundation__observe(observer->env, observer, notification);
-  } else {
+    if (!observer->closed) bare_foundation__observe(observer->env, observer, notification);
+
+    return;
+  }
+
+  os_unfair_lock_lock(&observer->lock);
+
+  if (!observer->closed) {
     [notification retain];
 
     int err = js_call_threadsafe_function(observer->threadsafe, notification, js_threadsafe_function_blocking);
 
-    if (err < 0) [notification release];
+    // A call on a closing function gives up the hold on it.
+    if (err < 0) {
+      [notification release];
+
+      observer->acquired = false;
+    }
   }
+
+  os_unfair_lock_unlock(&observer->lock);
 }
 
 @end
@@ -182,6 +225,10 @@ bare_foundation_notification_center_add_observer_for_name(js_env_t *env, js_call
 
     observer->env = env;
     observer->registry = registry;
+    observer->lock = OS_UNFAIR_LOCK_INIT;
+    observer->acquired = true;
+    observer->closed = false;
+    observer->released = false;
 
     err = js_create_reference(env, argv[4], 1, &observer->ref);
     assert(err == 0);
@@ -261,7 +308,7 @@ bare_foundation_notification_center_post_notification_name(js_env_t *env, js_cal
     if (bare_foundation__read_nullable_type(env, registry, argv[2], "object", [NSObject class], &object) < 0) return NULL;
 
     NSDictionary *user_info;
-    if (!bare_foundation__read_nullable_dictionary(env, registry, argv[3], &user_info)) return NULL;
+    if (bare_foundation_read_nullable_dictionary(env, registry, argv[3], &user_info) < 0) return NULL;
 
     [(__bridge NSNotificationCenter *) handle postNotificationName:name object:object userInfo:user_info];
   }

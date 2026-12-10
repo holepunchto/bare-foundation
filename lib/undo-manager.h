@@ -262,7 +262,7 @@ bare_foundation_undo_manager_undo_action_name(js_env_t *env, js_callback_info_t 
   @autoreleasepool {
     NSUndoManager *undo_manager = (__bridge NSUndoManager *) handle;
 
-    result = bare_foundation__from_string(env, undo_manager.undoActionName);
+    result = bare_foundation_from_string(env, undo_manager.undoActionName);
   }
 
   return result;
@@ -289,7 +289,7 @@ bare_foundation_undo_manager_redo_action_name(js_env_t *env, js_callback_info_t 
   @autoreleasepool {
     NSUndoManager *undo_manager = (__bridge NSUndoManager *) handle;
 
-    result = bare_foundation__from_string(env, undo_manager.redoActionName);
+    result = bare_foundation_from_string(env, undo_manager.redoActionName);
   }
 
   return result;
@@ -316,7 +316,7 @@ bare_foundation_undo_manager_undo_menu_item_title(js_env_t *env, js_callback_inf
   @autoreleasepool {
     NSUndoManager *undo_manager = (__bridge NSUndoManager *) handle;
 
-    result = bare_foundation__from_string(env, undo_manager.undoMenuItemTitle);
+    result = bare_foundation_from_string(env, undo_manager.undoMenuItemTitle);
   }
 
   return result;
@@ -343,7 +343,7 @@ bare_foundation_undo_manager_redo_menu_item_title(js_env_t *env, js_callback_inf
   @autoreleasepool {
     NSUndoManager *undo_manager = (__bridge NSUndoManager *) handle;
 
-    result = bare_foundation__from_string(env, undo_manager.redoMenuItemTitle);
+    result = bare_foundation_from_string(env, undo_manager.redoMenuItemTitle);
   }
 
   return result;
@@ -593,10 +593,10 @@ bare_foundation_undo_manager_set_action_name(js_env_t *env, js_callback_info_t *
   void *handle;
   if (bare_foundation_read_tag(env, registry, argv[0], "handle", &handle) < 0) return NULL;
 
-  NSString *name;
-  if (!bare_foundation__read_string(env, argv[1], "name", &name)) return NULL;
-
   @autoreleasepool {
+    NSString *name;
+    if (!bare_foundation__read_string(env, argv[1], "name", &name)) return NULL;
+
     NSUndoManager *undo_manager = (__bridge NSUndoManager *) handle;
 
     [undo_manager setActionName:name];

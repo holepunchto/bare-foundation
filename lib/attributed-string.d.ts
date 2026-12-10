@@ -1,5 +1,4 @@
-import { tag, handle, from, Handle } from 'bare-foundation-registry'
-import { Dictionary } from './values'
+import { tag, handle, from, Handle, Dictionary } from 'bare-foundation-registry'
 import FoundationMutableAttributedString = require('./mutable-attributed-string')
 
 /** An attributed string, as an `NSAttributedString`. */
@@ -28,7 +27,7 @@ interface FoundationAttributedString {
 
 declare class FoundationAttributedString {
   /** `initWithString:attributes:`, or `initWithString:` without attributes. */
-  constructor(string: string, attributes?: FoundationAttributedString.Attributes)
+  constructor(string: string, attributes?: FoundationAttributedString.Attributes | null)
 
   static [from](handle: Handle): FoundationAttributedString
 }

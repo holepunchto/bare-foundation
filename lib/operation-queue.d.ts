@@ -1,4 +1,4 @@
-import { tag, handle, Handle } from 'bare-foundation-registry'
+import { tag, handle, from, Handle } from 'bare-foundation-registry'
 
 /** A queue of operations, as an `NSOperationQueue`. */
 interface FoundationOperationQueue {
@@ -8,6 +8,8 @@ interface FoundationOperationQueue {
 }
 
 declare class FoundationOperationQueue {
+  static [from](handle: Handle): FoundationOperationQueue
+
   /** Throws a `TypeError`, as no initializer is bound. */
   protected constructor()
 

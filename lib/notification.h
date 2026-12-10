@@ -32,7 +32,7 @@ bare_foundation_notification_init(js_env_t *env, js_callback_info_t *info) {
     if (bare_foundation__read_nullable_type(env, registry, argv[1], "object", [NSObject class], &object) < 0) return NULL;
 
     NSDictionary *user_info;
-    if (!bare_foundation__read_nullable_dictionary(env, registry, argv[2], &user_info)) return NULL;
+    if (bare_foundation_read_nullable_dictionary(env, registry, argv[2], &user_info) < 0) return NULL;
 
     NSNotification *notification = [[[NSNotification alloc] initWithName:name object:object userInfo:user_info] autorelease];
 
@@ -61,8 +61,7 @@ bare_foundation_notification_name(js_env_t *env, js_callback_info_t *info) {
   js_value_t *result;
 
   @autoreleasepool {
-    err = js_create_string_utf8(env, (const utf8_t *) ((__bridge NSNotification *) handle).name.UTF8String, -1, &result);
-    assert(err == 0);
+    result = bare_foundation_from_string(env, ((__bridge NSNotification *) handle).name);
   }
 
   return result;
@@ -120,7 +119,7 @@ bare_foundation_notification_user_info(js_env_t *env, js_callback_info_t *info) 
       err = js_get_null(env, &result);
       assert(err == 0);
     } else {
-      result = bare_foundation__from_dictionary(env, registry, user_info, argv[1]);
+      result = bare_foundation_from_dictionary(env, registry, user_info, argv[1]);
     }
   }
 

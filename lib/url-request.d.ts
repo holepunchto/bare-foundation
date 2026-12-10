@@ -1,4 +1,4 @@
-import { tag, handle, Handle } from 'bare-foundation-registry'
+import { tag, handle, from, Handle } from 'bare-foundation-registry'
 
 /** A request to load a URL, as an `NSURLRequest`. */
 interface FoundationURLRequest {
@@ -10,6 +10,8 @@ interface FoundationURLRequest {
 }
 
 declare class FoundationURLRequest {
+  static [from](handle: Handle): FoundationURLRequest
+
   /** Throws a `TypeError`. Use `requestWithURL()`. */
   protected constructor()
 
