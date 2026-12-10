@@ -1,2 +1,13 @@
+exports.AttributedString = require('./lib/attributed-string')
+exports.MutableAttributedString = require('./lib/mutable-attributed-string')
+exports.Notification = require('./lib/notification')
+exports.NotificationCenter = require('./lib/notification-center')
+exports.Object = require('./lib/object')
+exports.OperationQueue = require('./lib/operation-queue')
 exports.ProcessInfo = require('./lib/process-info')
 exports.RunLoop = require('./lib/run-loop')
+exports.URLRequest = require('./lib/url-request')
+exports.UndoManager = require('./lib/undo-manager')
+exports.Value = require('./lib/value')
+
+Object.assign(exports, require('./lib/constants'))

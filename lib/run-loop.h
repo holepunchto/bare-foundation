@@ -6,6 +6,7 @@
 #import <Foundation/Foundation.h>
 
 #import "registry.h"
+#import "values.h"
 
 static js_value_t *
 bare_foundation_run_loop_main(js_env_t *env, js_callback_info_t *info) {
@@ -48,15 +49,7 @@ bare_foundation_run_loop_current_mode(js_env_t *env, js_callback_info_t *info) {
   js_value_t *result;
 
   @autoreleasepool {
-    NSString *mode = ((__bridge NSRunLoop *) handle).currentMode;
-
-    if (mode == nil) {
-      err = js_get_null(env, &result);
-      assert(err == 0);
-    } else {
-      err = js_create_string_utf8(env, (const utf8_t *) mode.UTF8String, -1, &result);
-      assert(err == 0);
-    }
+    result = bare_foundation_from_string(env, ((__bridge NSRunLoop *) handle).currentMode);
   }
 
   return result;
