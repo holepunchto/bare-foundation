@@ -79,22 +79,7 @@ bare_foundation__to_string(js_env_t *env, js_value_t *value) {
 
   if (type == js_null) return nil;
 
-  size_t len;
-  err = js_get_value_string_utf8(env, value, NULL, 0, &len);
-  assert(err == 0);
-
-  len += 1 /* NULL */;
-
-  char *data = malloc(len);
-
-  err = js_get_value_string_utf8(env, value, (utf8_t *) data, len, &len);
-  assert(err == 0);
-
-  NSString *result = [[[NSString alloc] initWithBytes:data length:len encoding:NSUTF8StringEncoding] autorelease];
-
-  free(data);
-
-  return result;
+  return bare_foundation_to_string(env, value);
 }
 
 static bool
@@ -162,16 +147,7 @@ bare_foundation__read_nullable_string(js_env_t *env, js_value_t *value, const ch
     return -1;
   }
 
-  size_t len;
-  err = js_get_value_string_utf8(env, value, NULL, 0, &len);
-  assert(err == 0);
-
-  utf8_t *data = malloc(len + 1);
-
-  err = js_get_value_string_utf8(env, value, data, len + 1, NULL);
-  assert(err == 0);
-
-  *result = [[[NSString alloc] initWithBytesNoCopy:data length:len encoding:NSUTF8StringEncoding freeWhenDone:YES] autorelease];
+  *result = bare_foundation_to_string(env, value);
 
   return 0;
 }

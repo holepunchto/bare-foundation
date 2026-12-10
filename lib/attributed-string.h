@@ -396,7 +396,7 @@ bare_foundation_attributed_string_add_attribute(js_env_t *env, js_callback_info_
     if (!bare_foundation__read_string(env, argv[1], "name", &name)) return NULL;
 
     id value;
-    if (bare_foundation_read_value(env, registry, argv[2], argv[3], name.UTF8String, &value) < 0) return NULL;
+    if (bare_foundation_read_value(env, registry, argv[2], argv[3], name.UTF8String ?: "", &value) < 0) return NULL;
 
     int32_t location;
     if (!bare_foundation__read_int32(env, argv[4], "location", &location)) return NULL;

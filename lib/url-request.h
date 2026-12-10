@@ -33,19 +33,10 @@ bare_foundation_url_request_request_with_url(js_env_t *env, js_callback_info_t *
     return NULL;
   }
 
-  size_t len;
-  err = js_get_value_string_utf8(env, argv[0], NULL, 0, &len);
-  assert(err == 0);
-
-  utf8_t *data = malloc(len + 1);
-
-  err = js_get_value_string_utf8(env, argv[0], data, len + 1, NULL);
-  assert(err == 0);
-
   js_value_t *result;
 
   @autoreleasepool {
-    NSString *string = [[[NSString alloc] initWithBytesNoCopy:data length:len encoding:NSUTF8StringEncoding freeWhenDone:YES] autorelease];
+    NSString *string = bare_foundation_to_string(env, argv[0]);
 
     NSURL *url = [NSURL URLWithString:string];
 

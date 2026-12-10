@@ -35,7 +35,7 @@
   "author": "Holepunch",
   "license": "Apache-2.0",
   "dependencies": {
-    "bare-foundation-registry": "^0.2.0"
+    "bare-foundation-registry": "^0.2.1"
   },
   "devDependencies": {
     "brittle": "^3.18.0",

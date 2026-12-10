@@ -236,6 +236,13 @@ test('a string that UTF-8 cannot hold comes back whole', (t) => {
   t.is(half.string, '\ud83d', 'an unpaired surrogate')
 })
 
+test('a string that UTF-8 cannot hold goes in whole', (t) => {
+  const notification = new Notification('a\ud800b', null, { ['c\ud800d']: 'e\ud800f' })
+
+  t.is(notification.name, 'a\ud800b', 'as an argument')
+  t.alike(notification.userInfo, { ['c\ud800d']: 'e\ud800f' }, 'as a key and a value')
+})
+
 test('attributes can be nil', (t) => {
   const string = new MutableAttributedString('hello', null)
 
